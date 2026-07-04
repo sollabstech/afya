@@ -3,28 +3,61 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { getUserOrders } from '@/lib/firestore';
-import { FiPackage, FiClock, FiCheck, FiTruck } from 'react-icons/fi';
+import { useCart } from '@/context/CartContext';
+import { FiPackage, FiClock, FiCheck, FiTruck, FiRefreshCw } from 'react-icons/fi';
 import Link from 'next/link';
 
-const STATUS_CONFIG = {
-  pending: { label: 'Order Placed', icon: FiClock, color: 'text-orange-500 bg-orange-50' },
-  confirmed: { label: 'Confirmed', icon: FiCheck, color: 'text-blue-500 bg-blue-50' },
-  shipped: { label: 'Shipped', icon: FiTruck, color: 'text-purple-500 bg-purple-50' },
-  delivered: { label: 'Delivered', icon: FiPackage, color: 'text-green-500 bg-green-50' },
-};
+const TRACKING_STEPS = [
+  { key: 'pending', label: 'Order Placed', icon: FiClock },
+  { key: 'confirmed', label: 'Confirmed', icon: FiCheck },
+  { key: 'shipped', label: 'Shipped', icon: FiTruck },
+  { key: 'delivered', label: 'Delivered', icon: FiPackage },
+];
+
+const STATUS_INDEX = { pending: 0, confirmed: 1, shipped: 2, delivered: 3 };
+
+function OrderTracker({ status }) {
+  const currentIdx = STATUS_INDEX[status] ?? 0;
+  return (
+    <div className="flex items-center mt-4 mb-2">
+      {TRACKING_STEPS.map((step, i) => {
+        const Icon = step.icon;
+        const done = i <= currentIdx;
+        const active = i === currentIdx;
+        return (
+          <div key={step.key} className="flex items-center flex-1 last:flex-none">
+            <div className="flex flex-col items-center">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${done ? 'bg-secondary text-white' : 'bg-gray-200 text-gray-mid'} ${active ? 'ring-2 ring-secondary ring-offset-2' : ''}`}>
+                <Icon size={14} />
+              </div>
+              <span className={`text-[9px] mt-1 text-center font-medium ${done ? 'text-secondary' : 'text-gray-mid'}`}>{step.label}</span>
+            </div>
+            {i < TRACKING_STEPS.length - 1 && (
+              <div className={`flex-1 h-0.5 mx-1 mb-4 ${i < currentIdx ? 'bg-secondary' : 'bg-gray-200'}`} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function OrdersPage() {
   const { user, loading } = useAuth();
+  const { addToCart } = useCart();
   const router = useRouter();
   const [orders, setOrders] = useState([]);
   const [fetching, setFetching] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login?redirect=/orders');
-    if (user) {
-      getUserOrders(user.uid).then(setOrders).finally(() => setFetching(false));
-    }
+    if (user) getUserOrders(user.uid).then(setOrders).finally(() => setFetching(false));
   }, [user, loading]);
+
+  const handleReorder = (order) => {
+    order.items?.forEach(item => addToCart(item, item.qty));
+    router.push('/cart');
+  };
 
   if (loading || fetching) return (
     <div className="min-h-[60vh] flex items-center justify-center">
@@ -46,23 +79,27 @@ export default function OrdersPage() {
       ) : (
         <div className="space-y-4">
           {orders.map(order => {
-            const status = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
-            const StatusIcon = status.icon;
+            const statusIdx = STATUS_INDEX[order.status] ?? 0;
             return (
               <div key={order.id} className="card p-5">
-                <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+                <div className="flex items-start justify-between mb-3 flex-wrap gap-3">
                   <div>
                     <p className="font-bold text-dark">Order #{order.id.slice(0, 8).toUpperCase()}</p>
-                    <p className="text-xs text-gray-mid mt-0.5">
-                      {order.createdAt?.toDate ? new Date(order.createdAt.toDate()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A'}
+                    <p className="text-xs text-gray-mid">
+                      {order.createdAt?.toDate
+                        ? new Date(order.createdAt.toDate()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                        : 'Recently placed'}
                     </p>
                   </div>
-                  <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium ${status.color}`}>
-                    <StatusIcon size={14} /> {status.label}
-                  </span>
+                  <button onClick={() => handleReorder(order)} className="flex items-center gap-1.5 text-secondary border border-secondary px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-secondary hover:text-white transition-colors">
+                    <FiRefreshCw size={13} /> Reorder
+                  </button>
                 </div>
 
-                <div className="space-y-2 mb-4">
+                {/* Live tracking */}
+                <OrderTracker status={order.status || 'pending'} />
+
+                <div className="space-y-2 my-4">
                   {order.items?.map((item, i) => (
                     <div key={i} className="flex items-center gap-3 text-sm">
                       <span className="text-xl">{item.emoji || '📦'}</span>
@@ -75,12 +112,18 @@ export default function OrdersPage() {
                   ))}
                 </div>
 
+                {order.giftWrap && (
+                  <p className="text-pink-600 text-xs mb-3 flex items-center gap-1">🎁 Gift wrapped{order.giftMessage ? ` · "${order.giftMessage}"` : ''}</p>
+                )}
+
                 <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                   <div className="text-sm">
                     <span className="text-gray-mid">Total: </span>
                     <span className="font-bold text-dark text-base">₹{order.total}</span>
                   </div>
-                  <span className="text-xs text-gray-mid capitalize">{order.payment === 'cod' ? 'Cash on Delivery' : order.payment?.toUpperCase()}</span>
+                  <span className="text-xs text-gray-mid capitalize">
+                    {order.payment === 'cod' ? 'Cash on Delivery' : order.payment === 'razorpay' ? 'Paid Online' : order.payment?.toUpperCase()}
+                  </span>
                 </div>
               </div>
             );

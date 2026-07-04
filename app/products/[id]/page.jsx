@@ -1,22 +1,31 @@
 'use client';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { MOCK_PRODUCTS } from '@/lib/mockData';
+import { MOCK_PRODUCTS, NEW_ARRIVALS } from '@/lib/mockData';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { FiStar, FiHeart, FiShoppingCart, FiTruck, FiShield, FiRotateCcw, FiMinus, FiPlus, FiArrowLeft } from 'react-icons/fi';
+import { FiStar, FiHeart, FiShoppingCart, FiTruck, FiShield, FiRotateCcw, FiMinus, FiPlus, FiArrowLeft, FiShare2 } from 'react-icons/fi';
 import ProductCard from '@/components/ProductCard';
 import Link from 'next/link';
 
+const ALL_PRODUCTS = [...MOCK_PRODUCTS, ...NEW_ARRIVALS];
+
+function getEstimatedDelivery() {
+  const d = new Date();
+  d.setDate(d.getDate() + 2);
+  return d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const product = MOCK_PRODUCTS.find(p => p.id === id);
+  const product = ALL_PRODUCTS.find(p => p.id === id);
   const { addToCart, items, updateQty, removeFromCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
   const [qty, setQty] = useState(1);
   const [wishlisted, setWishlisted] = useState(false);
   const [tab, setTab] = useState('description');
+  const [shareMsg, setShareMsg] = useState('');
 
   if (!product) return (
     <div className="min-h-screen flex flex-col items-center justify-center">
@@ -28,11 +37,21 @@ export default function ProductDetailPage() {
 
   const cartItem = items.find(i => i.id === product.id);
   const discount = product.originalPrice ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : null;
-  const related = MOCK_PRODUCTS.filter(p => p.category === product.category && p.id !== product.id).slice(0, 6);
+  const related = ALL_PRODUCTS.filter(p => p.category === product.category && p.id !== product.id).slice(0, 6);
 
-  const handleBuyNow = () => {
-    addToCart(product, qty);
-    router.push('/cart');
+  const handleBuyNow = () => { addToCart(product, qty); router.push('/cart'); };
+
+  const handleWhatsAppShare = () => {
+    const msg = `🛍️ Check out *${product.name}* on ÁFYA!\n💰 Only ₹${product.price}${discount ? ` (${discount}% OFF)` : ''}\n\nShop now: ${window.location.href}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
+  const handleNativeShare = async () => {
+    if (navigator.share) {
+      await navigator.share({ title: product.name, text: `Check out ${product.name} for ₹${product.price}`, url: window.location.href });
+    } else {
+      handleWhatsAppShare();
+    }
   };
 
   return (
@@ -54,12 +73,14 @@ export default function ProductDetailPage() {
         {/* Image */}
         <div className="card p-6 flex items-center justify-center min-h-[300px] md:min-h-[450px] relative">
           {discount && <span className="absolute top-4 left-4 badge bg-green-500 text-white text-sm px-3 py-1">{discount}% OFF</span>}
-          <button
-            onClick={() => setWishlisted(w => !w)}
-            className={`absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center transition-colors ${wishlisted ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}
-          >
-            <FiHeart size={20} fill={wishlisted ? 'currentColor' : 'none'} />
-          </button>
+          <div className="absolute top-4 right-4 flex flex-col gap-2">
+            <button onClick={() => setWishlisted(w => !w)} className={`w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center transition-colors ${wishlisted ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}>
+              <FiHeart size={20} fill={wishlisted ? 'currentColor' : 'none'} />
+            </button>
+            <button onClick={handleNativeShare} className="w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-gray-500 hover:text-green-600 transition-colors">
+              <FiShare2 size={18} />
+            </button>
+          </div>
           <div className="text-[180px] md:text-[220px] leading-none select-none">{product.emoji || '📦'}</div>
         </div>
 
@@ -80,7 +101,7 @@ export default function ProductDetailPage() {
           )}
 
           {/* Price */}
-          <div className="flex items-end gap-3 mb-6 p-4 bg-yellow-50 rounded-xl">
+          <div className="flex items-end gap-3 mb-4 p-4 bg-yellow-50 rounded-xl">
             <span className="text-3xl font-extrabold text-dark">₹{product.price}</span>
             {product.originalPrice && (
               <>
@@ -90,8 +111,22 @@ export default function ProductDetailPage() {
             )}
           </div>
 
+          {/* Estimated Delivery */}
+          <div className="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 mb-4">
+            <FiTruck className="text-secondary flex-shrink-0" size={18} />
+            <div>
+              <p className="text-sm font-semibold text-dark">Estimated Delivery: <span className="text-secondary">{getEstimatedDelivery()}</span></p>
+              <p className="text-xs text-gray-mid">Free delivery on orders above ₹499</p>
+            </div>
+          </div>
+
+          {/* WhatsApp Share */}
+          <button onClick={handleWhatsAppShare} className="w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 rounded-xl mb-4 transition-colors">
+            <span className="text-lg">📲</span> Share on WhatsApp
+          </button>
+
           {/* Qty selector */}
-          <div className="flex items-center gap-4 mb-6">
+          <div className="flex items-center gap-4 mb-5">
             <span className="font-semibold text-dark">Quantity:</span>
             <div className="flex items-center border-2 border-gray-200 rounded-lg overflow-hidden">
               <button onClick={() => setQty(q => Math.max(1, q - 1))} className="px-3 py-2 hover:bg-gray-soft transition-colors"><FiMinus size={16} /></button>
@@ -148,7 +183,7 @@ export default function ProductDetailPage() {
           )}
           {tab === 'reviews' && (
             <div>
-              <div className="flex items-center gap-4 mb-6">
+              <div className="flex items-center gap-4 mb-4">
                 <div className="text-center">
                   <p className="text-5xl font-extrabold text-dark">{product.rating}</p>
                   <div className="flex gap-0.5 justify-center my-1">
@@ -165,7 +200,6 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Related */}
       {related.length > 0 && (
         <section>
           <h2 className="section-title mb-6">Similar Products</h2>

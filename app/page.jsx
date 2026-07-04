@@ -5,6 +5,8 @@ import BestDeals from '@/components/BestDeals';
 import FlashSales from '@/components/FlashSales';
 import PopularBrands from '@/components/PopularBrands';
 import RecommendedProducts from '@/components/RecommendedProducts';
+import ComboOffers from '@/components/ComboOffers';
+import NewArrivals from '@/components/NewArrivals';
 import Footer from '@/components/Footer';
 import MobileTopBar from '@/components/MobileTopBar';
 
@@ -15,7 +17,7 @@ export default function HomePage() {
       <HeroBanner />
       <FeaturedCategories />
 
-      {/* Promo strip */}
+      {/* Trust strip */}
       <div className="max-w-7xl mx-auto px-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 py-4">
           {[
@@ -34,7 +36,9 @@ export default function HomePage() {
         </div>
       </div>
 
+      <NewArrivals />
       <TrendingProducts />
+      <ComboOffers />
       <FlashSales />
       <BestDeals />
       <PopularBrands />

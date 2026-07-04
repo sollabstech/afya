@@ -35,7 +35,7 @@ export default function Footer() {
         <div>
           <h4 className="text-white font-semibold mb-4">My Account</h4>
           <ul className="space-y-2 text-sm">
-            {[['Login / Register', '/login'], ['My Orders', '/orders'], ['My Cart', '/cart'], ['Wishlist', '/account?tab=wishlist'], ['Profile', '/account']].map(([label, href]) => (
+            {[['Login / Register', '/login'], ['My Orders', '/orders'], ['My Cart', '/cart'], ['Wishlist', '/account?tab=wishlist'], ['Loyalty Points', '/account?tab=loyalty'], ['Support Centre', '/support']].map(([label, href]) => (
               <li key={label}><Link href={href} className="hover:text-primary transition-colors">{label}</Link></li>
             ))}
           </ul>
