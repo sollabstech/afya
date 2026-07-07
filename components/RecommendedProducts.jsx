@@ -1,10 +1,16 @@
 'use client';
+import { useEffect, useState } from 'react';
 import ProductCard from './ProductCard';
-import { MOCK_PRODUCTS } from '@/lib/mockData';
+import { useLiveProducts } from '@/lib/liveProducts';
 import Link from 'next/link';
 
 export default function RecommendedProducts() {
-  const products = [...MOCK_PRODUCTS].sort(() => Math.random() - 0.5).slice(0, 8);
+  const { products: allProducts } = useLiveProducts();
+  const [products, setProducts] = useState(() => allProducts.slice(0, 8));
+
+  useEffect(() => {
+    setProducts([...allProducts].sort(() => Math.random() - 0.5).slice(0, 8));
+  }, [allProducts]);
 
   return (
     <section className="max-w-7xl mx-auto px-4 py-8">

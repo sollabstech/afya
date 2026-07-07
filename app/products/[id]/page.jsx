@@ -1,14 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { MOCK_PRODUCTS, NEW_ARRIVALS } from '@/lib/mockData';
+import { useLiveProducts } from '@/lib/liveProducts';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { FiStar, FiHeart, FiShoppingCart, FiTruck, FiShield, FiRotateCcw, FiMinus, FiPlus, FiArrowLeft, FiShare2 } from 'react-icons/fi';
 import ProductCard from '@/components/ProductCard';
 import Link from 'next/link';
-
-const ALL_PRODUCTS = [...MOCK_PRODUCTS, ...NEW_ARRIVALS];
 
 function getEstimatedDelivery() {
   const d = new Date();
@@ -18,6 +16,7 @@ function getEstimatedDelivery() {
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  const { products: ALL_PRODUCTS } = useLiveProducts();
   const product = ALL_PRODUCTS.find(p => p.id === id);
   const { addToCart, items, updateQty, removeFromCart } = useCart();
   const { user } = useAuth();
@@ -81,7 +80,11 @@ export default function ProductDetailPage() {
               <FiShare2 size={18} />
             </button>
           </div>
-          <div className="text-[180px] md:text-[220px] leading-none select-none">{product.emoji || '📦'}</div>
+          {product.image ? (
+            <img src={product.image} alt={product.name} className="max-h-full max-w-full object-contain" />
+          ) : (
+            <div className="text-[180px] md:text-[220px] leading-none select-none">{product.emoji || '📦'}</div>
+          )}
         </div>
 
         {/* Details */}

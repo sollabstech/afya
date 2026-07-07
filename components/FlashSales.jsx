@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import ProductCard from './ProductCard';
-import { MOCK_PRODUCTS } from '@/lib/mockData';
+import { useLiveProducts } from '@/lib/liveProducts';
 import Link from 'next/link';
 import { FiZap } from 'react-icons/fi';
 
@@ -18,7 +18,8 @@ function useCountdown(targetMs) {
 }
 
 export default function FlashSales() {
-  const products = MOCK_PRODUCTS.filter(p => p.flashSale).slice(0, 6);
+  const { products: allProducts } = useLiveProducts();
+  const products = allProducts.filter(p => p.flashSale).slice(0, 6);
   const { h, m, s } = useCountdown(6 * 3600000 + 23 * 60000 + 45000);
 
   const pad = n => String(n).padStart(2, '0');

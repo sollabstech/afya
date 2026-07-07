@@ -2,7 +2,7 @@
 import { Suspense, useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
-import { MOCK_PRODUCTS } from '@/lib/mockData';
+import { useLiveProducts } from '@/lib/liveProducts';
 import { FiFilter } from 'react-icons/fi';
 import MobileTopBar from '@/components/MobileTopBar';
 import Footer from '@/components/Footer';
@@ -34,9 +34,10 @@ function CategoriesContent() {
   const [priceRange, setPriceRange] = useState([0, 10000]);
   const [selectedCat, setSelectedCat] = useState(cat || '');
   const [filterOpen, setFilterOpen] = useState(false);
+  const { products: allProducts } = useLiveProducts();
 
   const filtered = useMemo(() => {
-    let list = [...MOCK_PRODUCTS];
+    let list = [...allProducts];
     if (search) list = list.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.brand?.toLowerCase().includes(search.toLowerCase()));
     if (selectedCat) list = list.filter(p => p.category === selectedCat);
     if (brand) list = list.filter(p => p.brand?.toLowerCase() === brand.toLowerCase());
@@ -54,7 +55,7 @@ function CategoriesContent() {
       return db - da;
     });
     return list;
-  }, [search, selectedCat, brand, filter, priceRange, sort]);
+  }, [allProducts, search, selectedCat, brand, filter, priceRange, sort]);
 
   const title = search ? `Results for "${search}"` : selectedCat ? CATEGORY_LABELS[selectedCat] : brand ? `Brand: ${brand}` : 'All Products';
 

@@ -1,4 +1,5 @@
 import HeroBanner from '@/components/HeroBanner';
+import DealsGrid from '@/components/DealsGrid';
 import FeaturedCategories from '@/components/FeaturedCategories';
 import TrendingProducts from '@/components/TrendingProducts';
 import BestDeals from '@/components/BestDeals';
@@ -15,6 +16,7 @@ export default function HomePage() {
     <>
       <MobileTopBar />
       <HeroBanner />
+      <DealsGrid />
       <FeaturedCategories />
 
       {/* Trust strip */}

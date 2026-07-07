@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import { FiHeart, FiShoppingCart, FiStar, FiPlus, FiMinus } from 'react-icons/fi';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -34,7 +35,15 @@ export default function ProductCard({ product }) {
   const handleDec = (e) => { e.preventDefault(); qty > 1 ? updateQty(product.id, qty - 1) : removeFromCart(product.id); };
 
   return (
-    <Link href={`/products/${product.id}`} className="card group flex flex-col overflow-hidden">
+    <Link href={`/products/${product.id}`} className="block">
+    <motion.div
+      className="card group flex flex-col overflow-hidden"
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.35, ease: 'easeOut' }}
+      whileHover={{ y: -4 }}
+    >
       {/* Image */}
       <div className="relative bg-gray-soft aspect-square overflow-hidden">
         {product.image ? (
@@ -83,26 +92,42 @@ export default function ProductCard({ product }) {
         </div>
 
         {/* Add to cart */}
-        {qty === 0 ? (
-          <button
-            onClick={handleAdd}
-            className="w-full flex items-center justify-center gap-1.5 border-2 border-primary text-dark text-sm font-semibold py-1.5 rounded-lg hover:bg-primary transition-colors"
-          >
-            <FiShoppingCart size={14} />
-            Add
-          </button>
-        ) : (
-          <div className="flex items-center justify-between border-2 border-primary rounded-lg overflow-hidden">
-            <button onClick={handleDec} className="px-3 py-1.5 bg-primary hover:bg-primary-dark transition-colors font-bold">
-              <FiMinus size={14} />
-            </button>
-            <span className="font-bold text-sm flex-1 text-center">{qty}</span>
-            <button onClick={handleInc} className="px-3 py-1.5 bg-primary hover:bg-primary-dark transition-colors font-bold">
-              <FiPlus size={14} />
-            </button>
-          </div>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {qty === 0 ? (
+            <motion.button
+              key="add"
+              onClick={handleAdd}
+              whileTap={{ scale: 0.92 }}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.15 }}
+              className="w-full flex items-center justify-center gap-1.5 border-2 border-primary text-dark text-sm font-semibold py-1.5 rounded-lg hover:bg-primary transition-colors"
+            >
+              <FiShoppingCart size={14} />
+              Add
+            </motion.button>
+          ) : (
+            <motion.div
+              key="stepper"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.15 }}
+              className="flex items-center justify-between border-2 border-primary rounded-lg overflow-hidden"
+            >
+              <motion.button whileTap={{ scale: 0.85 }} onClick={handleDec} className="px-3 py-1.5 bg-primary hover:bg-primary-dark transition-colors font-bold">
+                <FiMinus size={14} />
+              </motion.button>
+              <motion.span key={qty} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="font-bold text-sm flex-1 text-center">{qty}</motion.span>
+              <motion.button whileTap={{ scale: 0.85 }} onClick={handleInc} className="px-3 py-1.5 bg-primary hover:bg-primary-dark transition-colors font-bold">
+                <FiPlus size={14} />
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
+    </motion.div>
     </Link>
   );
 }

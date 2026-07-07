@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "afya-website",
+      "runtimeExecutable": "C:\\Users\\admin\\Desktop\\afya_admin-pandel\\.claude\\run-website.cmd",
+      "runtimeArgs": [],
+      "port": 3000,
+      "cwd": "."
+    }
+  ]
+}
