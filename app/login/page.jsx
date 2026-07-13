@@ -1,19 +1,27 @@
 'use client';
-import { Suspense, useState, useRef, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { signInWithPopup } from 'firebase/auth';
+import { auth, googleProvider } from '@/lib/firebase';
 import { useAuth } from '@/context/AuthContext';
-import { FiPhone, FiArrowRight, FiCheck } from 'react-icons/fi';
+import { FiArrowRight } from 'react-icons/fi';
 import Link from 'next/link';
 
+function GoogleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      <path fill="none" d="M0 0h48v48H0z"/>
+    </svg>
+  );
+}
+
 function LoginContent() {
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState('phone');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [confirmResult, setConfirmResult] = useState(null);
   const { user } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
@@ -23,43 +31,15 @@ function LoginContent() {
     if (user) router.replace(redirect);
   }, [user]);
 
-  const setupRecaptcha = () => {
-    if (!window.recaptchaVerifier) {
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        size: 'invisible',
-        callback: () => {},
-      });
-    }
-    return window.recaptchaVerifier;
-  };
-
-  const sendOtp = async (e) => {
-    e.preventDefault();
+  const signInWithGoogle = async () => {
     setError('');
-    if (!phone.match(/^[6-9]\d{9}$/)) { setError('Enter a valid 10-digit Indian mobile number'); return; }
     setLoading(true);
     try {
-      const verifier = setupRecaptcha();
-      const result = await signInWithPhoneNumber(auth, `+91${phone}`, verifier);
-      setConfirmResult(result);
-      setStep('otp');
+      await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setError(err.message || 'Failed to send OTP');
-      if (window.recaptchaVerifier) { window.recaptchaVerifier.clear(); window.recaptchaVerifier = null; }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyOtp = async (e) => {
-    e.preventDefault();
-    setError('');
-    if (otp.length !== 6) { setError('Enter the 6-digit OTP'); return; }
-    setLoading(true);
-    try {
-      await confirmResult.confirm(otp);
-    } catch (err) {
-      setError('Invalid OTP. Please try again.');
+      if (err.code !== 'auth/popup-closed-by-user') {
+        setError(err.message || 'Google sign-in failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -76,50 +56,33 @@ function LoginContent() {
         </div>
 
         <div className="card p-8">
-          <div className="flex items-center gap-3 mb-8">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${step === 'phone' || step === 'otp' ? 'bg-primary text-dark' : 'bg-gray-200'}`}>
-              {step === 'otp' ? <FiCheck size={14} /> : '1'}
-            </div>
-            <div className={`flex-1 h-0.5 ${step === 'otp' ? 'bg-primary' : 'bg-gray-200'}`} />
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${step === 'otp' ? 'bg-primary text-dark' : 'bg-gray-200 text-gray-mid'}`}>2</div>
+          <div className="text-center mb-8">
+            <h2 className="text-2xl font-bold text-dark mb-2">Welcome Back</h2>
+            <p className="text-gray-mid text-sm">Sign in to your account to continue shopping</p>
           </div>
 
-          {step === 'phone' ? (
-            <form onSubmit={sendOtp}>
-              <h2 className="text-2xl font-bold text-dark mb-1">Login / Register</h2>
-              <p className="text-gray-mid text-sm mb-6">Enter your mobile number to receive OTP</p>
-              <div className="mb-5">
-                <label className="block text-sm font-medium text-dark mb-2">Mobile Number</label>
-                <div className="flex">
-                  <span className="flex items-center px-3 bg-gray-soft border border-r-0 border-gray-200 rounded-l-lg text-dark font-medium text-sm">+91</span>
-                  <input type="tel" value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="Enter 10-digit number" className="input-field rounded-l-none" maxLength={10} />
-                </div>
-              </div>
-              {error && <p className="text-red-500 text-sm mb-4 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
-              <button type="submit" disabled={loading || phone.length !== 10} className="btn-primary w-full py-3 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
-                {loading ? 'Sending OTP...' : <><FiPhone size={16} /> Send OTP <FiArrowRight size={16} /></>}
-              </button>
-              <p className="text-xs text-gray-mid text-center mt-4">By continuing, you agree to our Terms & Privacy Policy</p>
-            </form>
-          ) : (
-            <form onSubmit={verifyOtp}>
-              <h2 className="text-2xl font-bold text-dark mb-1">Verify OTP</h2>
-              <p className="text-gray-mid text-sm mb-6">Enter the 6-digit OTP sent to +91 {phone}</p>
-              <div className="mb-5">
-                <label className="block text-sm font-medium text-dark mb-2">OTP</label>
-                <input type="tel" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Enter 6-digit OTP" className="input-field text-center text-2xl tracking-[0.5em] font-bold" maxLength={6} />
-              </div>
-              {error && <p className="text-red-500 text-sm mb-4 bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
-              <button type="submit" disabled={loading || otp.length !== 6} className="btn-primary w-full py-3 disabled:opacity-60 disabled:cursor-not-allowed">
-                {loading ? 'Verifying...' : 'Verify & Login'}
-              </button>
-              <button type="button" onClick={() => { setStep('phone'); setOtp(''); setError(''); }} className="w-full text-center text-secondary text-sm mt-3 hover:underline">
-                Change Number
-              </button>
-            </form>
+          {error && (
+            <p className="text-red-500 text-sm mb-5 bg-red-50 px-3 py-2 rounded-lg text-center">{error}</p>
           )}
+
+          <button
+            onClick={signInWithGoogle}
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-3 border border-gray-200 bg-white hover:bg-gray-50 text-dark font-medium py-3 px-4 rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+          >
+            {loading ? (
+              <div className="w-5 h-5 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
+            ) : (
+              <GoogleIcon />
+            )}
+            {loading ? 'Signing in...' : 'Continue with Google'}
+            {!loading && <FiArrowRight size={16} className="ml-auto" />}
+          </button>
+
+          <p className="text-xs text-gray-mid text-center mt-6">
+            By continuing, you agree to our Terms &amp; Privacy Policy
+          </p>
         </div>
-        <div id="recaptcha-container" />
       </div>
     </div>
   );

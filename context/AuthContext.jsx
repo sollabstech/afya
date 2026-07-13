@@ -17,8 +17,14 @@ export function AuthProvider({ children }) {
       if (firebaseUser) {
         const p = await getUserProfile(firebaseUser.uid);
         if (!p) {
-          await saveUserProfile(firebaseUser.uid, { phone: firebaseUser.phoneNumber, createdAt: new Date().toISOString() });
-          setProfile({ phone: firebaseUser.phoneNumber });
+          const newProfile = {
+            name: firebaseUser.displayName || '',
+            email: firebaseUser.email || '',
+            photo: firebaseUser.photoURL || '',
+            createdAt: new Date().toISOString(),
+          };
+          await saveUserProfile(firebaseUser.uid, newProfile);
+          setProfile(newProfile);
         } else {
           setProfile(p);
         }
