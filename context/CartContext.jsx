@@ -13,7 +13,30 @@ export function CartProvider({ children }) {
   useEffect(() => {
     if (user) {
       setLoading(true);
-      getCart(user.uid).then(setItems).finally(() => setLoading(false));
+      // Read any guest cart from localStorage before fetching Firestore
+      const localRaw = localStorage.getItem('ayfa_cart');
+      const guestItems = localRaw ? JSON.parse(localRaw) : [];
+
+      getCart(user.uid).then(firestoreItems => {
+        if (guestItems.length === 0) {
+          // No guest items — just use whatever is in Firestore
+          setItems(firestoreItems);
+        } else {
+          // Merge: start from Firestore, fold in guest items
+          const merged = [...firestoreItems];
+          for (const g of guestItems) {
+            const existing = merged.find(i => i.id === g.id);
+            if (existing) {
+              existing.qty += g.qty;
+            } else {
+              merged.push(g);
+            }
+          }
+          setItems(merged);
+          saveCart(user.uid, merged);
+          localStorage.removeItem('ayfa_cart');
+        }
+      }).finally(() => setLoading(false));
     } else {
       const local = localStorage.getItem('ayfa_cart');
       setItems(local ? JSON.parse(local) : []);

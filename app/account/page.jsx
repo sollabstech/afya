@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useWishlist } from '@/context/WishlistContext';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { saveUserProfile } from '@/lib/firestore';
 import { FiUser, FiPackage, FiHeart, FiLogOut, FiEdit2, FiSave, FiPhone, FiMapPin, FiGift, FiStar, FiCopy, FiCheck } from 'react-icons/fi';
@@ -21,6 +22,7 @@ const MOCK_ADDRESSES = [
 
 function AccountContent() {
   const { user, profile, loading, logout, setProfile } = useAuth();
+  const { items: wishlistItems, toggleWishlist } = useWishlist();
   const router = useRouter();
   const params = useSearchParams();
   const [tab, setTab] = useState(params.get('tab') || 'profile');
@@ -204,13 +206,42 @@ function AccountContent() {
           {/* Wishlist */}
           {tab === 'wishlist' && (
             <div className="card p-6">
-              <h2 className="font-bold text-dark text-lg mb-4">My Wishlist</h2>
-              <div className="text-center py-12">
-                <p className="text-5xl mb-3">❤️</p>
-                <p className="font-semibold text-dark mb-1">Your wishlist is empty</p>
-                <p className="text-gray-mid text-sm mb-4">Tap ❤️ on any product to save it here</p>
-                <Link href="/categories" className="btn-primary">Explore Products</Link>
-              </div>
+              <h2 className="font-bold text-dark text-lg mb-4">My Wishlist ({wishlistItems.length})</h2>
+              {wishlistItems.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-5xl mb-3">❤️</p>
+                  <p className="font-semibold text-dark mb-1">Your wishlist is empty</p>
+                  <p className="text-gray-mid text-sm mb-4">Tap ❤️ on any product to save it here</p>
+                  <Link href="/categories" className="btn-primary">Explore Products</Link>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {wishlistItems.map(item => (
+                    <div key={item.id} className="border border-gray-100 rounded-xl overflow-hidden hover:shadow-md transition-shadow">
+                      <Link href={`/products/${item.id}`}>
+                        <div className="bg-gray-50 h-32 flex items-center justify-center">
+                          {item.image
+                            ? <img src={item.image} alt={item.name} className="h-full w-full object-contain p-2" />
+                            : <span className="text-5xl">📦</span>
+                          }
+                        </div>
+                        <div className="p-3">
+                          <p className="text-sm font-medium text-dark line-clamp-2 mb-1">{item.name}</p>
+                          <p className="text-secondary font-bold text-sm">₹{item.price}</p>
+                        </div>
+                      </Link>
+                      <div className="px-3 pb-3">
+                        <button
+                          onClick={() => toggleWishlist(item)}
+                          className="w-full text-xs text-red-500 border border-red-200 rounded-lg py-1.5 hover:bg-red-50 transition-colors"
+                        >
+                          ❤️ Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { FiStar, FiHeart, FiShoppingCart, FiTruck, FiShield, FiRotateCcw, FiMinus, FiPlus, FiArrowLeft, FiShare2 } from 'react-icons/fi';
 import ProductCard from '@/components/ProductCard';
 import Link from 'next/link';
+import { useWishlist } from '@/context/WishlistContext';
 
 function getEstimatedDelivery() {
   const d = new Date();
@@ -19,10 +20,11 @@ export default function ProductDetailPage() {
   const { products: ALL_PRODUCTS } = useLiveProducts();
   const product = ALL_PRODUCTS.find(p => p.id === id);
   const { addToCart, items, updateQty, removeFromCart } = useCart();
+  const { toggleWishlist, isWishlisted } = useWishlist();
   const { user } = useAuth();
   const router = useRouter();
   const [qty, setQty] = useState(1);
-  const [wishlisted, setWishlisted] = useState(false);
+  const wishlisted = product ? isWishlisted(product.id) : false;
   const [tab, setTab] = useState('description');
   const [shareMsg, setShareMsg] = useState('');
 
@@ -73,7 +75,7 @@ export default function ProductDetailPage() {
         <div className="card p-6 flex items-center justify-center min-h-[300px] md:min-h-[450px] relative">
           {discount && <span className="absolute top-4 left-4 badge bg-green-500 text-white text-sm px-3 py-1">{discount}% OFF</span>}
           <div className="absolute top-4 right-4 flex flex-col gap-2">
-            <button onClick={() => setWishlisted(w => !w)} className={`w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center transition-colors ${wishlisted ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}>
+            <button onClick={() => toggleWishlist(product)} className={`w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center transition-colors ${wishlisted ? 'text-red-500' : 'text-gray-400 hover:text-red-400'}`}>
               <FiHeart size={20} fill={wishlisted ? 'currentColor' : 'none'} />
             </button>
             <button onClick={handleNativeShare} className="w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center text-gray-500 hover:text-green-600 transition-colors">

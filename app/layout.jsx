@@ -1,6 +1,7 @@
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
+import { WishlistProvider } from '@/context/WishlistContext';
 import Navbar from '@/components/Navbar';
 import BottomNav from '@/components/BottomNav';
 
@@ -30,9 +31,11 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen bg-gray-soft">
         <AuthProvider>
           <CartProvider>
-            <Navbar />
-            <main className="pb-16 md:pb-0">{children}</main>
-            <BottomNav />
+            <WishlistProvider>
+              <Navbar />
+              <main className="pb-16 md:pb-0">{children}</main>
+              <BottomNav />
+            </WishlistProvider>
           </CartProvider>
         </AuthProvider>
         <script dangerouslySetInnerHTML={{
