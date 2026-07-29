@@ -1,7 +1,7 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { FiSearch, FiShoppingCart, FiUser, FiChevronDown, FiMapPin, FiHeart, FiMenu, FiX } from 'react-icons/fi';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -19,8 +19,15 @@ export default function Navbar() {
   const [userOpen, setUserOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, logout } = useAuth();
   const { count } = useCart();
+
+  const activeCat = pathname === '/categories'
+    ? CATEGORIES.find(c => c.href.includes(`cat=${searchParams.get('cat')}`))
+    : null;
+  const catLabel = activeCat ? activeCat.label : 'All Categories';
   const catRef = useRef(null);
   const userRef = useRef(null);
 
@@ -67,7 +74,7 @@ export default function Navbar() {
             onClick={() => setCatOpen(!catOpen)}
             className="flex items-center gap-1 text-white hover:text-primary transition-colors text-sm font-medium"
           >
-            All Categories <FiChevronDown className={`transition-transform ${catOpen ? 'rotate-180' : ''}`} />
+            {catLabel} <FiChevronDown className={`transition-transform ${catOpen ? 'rotate-180' : ''}`} />
           </button>
           {catOpen && (
             <div className="absolute top-full left-0 mt-2 w-52 bg-white rounded-xl shadow-2xl py-2 animate-fade-in">

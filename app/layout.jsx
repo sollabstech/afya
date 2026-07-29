@@ -1,4 +1,5 @@
 import './globals.css';
+import { Suspense } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
@@ -32,7 +33,7 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
-              <Navbar />
+              <Suspense><Navbar /></Suspense>
               <main className="pb-16 md:pb-0">{children}</main>
               <BottomNav />
             </WishlistProvider>
