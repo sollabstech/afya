@@ -30,6 +30,7 @@ export default function MobileTopBar() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search products..."
+          autoComplete="off"
           className="w-full bg-white rounded-lg pl-4 pr-10 py-2 text-sm text-dark focus:outline-none"
         />
         <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-mid">

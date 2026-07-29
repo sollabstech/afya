@@ -59,6 +59,7 @@ export default function BottomNav() {
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   placeholder="Search for products, brands..."
+                  autoComplete="off"
                   className="input-field pr-12"
                   autoFocus
                 />
