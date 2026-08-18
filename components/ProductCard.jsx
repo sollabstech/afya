@@ -12,6 +12,7 @@ export default function ProductCard({ product }) {
   const { user } = useAuth();
   const router = useRouter();
   const [wishlisted, setWishlisted] = useState(false);
+  const [imgErr, setImgErr] = useState(false);
 
   const cartItem = items.find(i => i.id === product.id);
   const qty = cartItem?.qty || 0;
@@ -46,8 +47,13 @@ export default function ProductCard({ product }) {
     >
       {/* Image */}
       <div className="relative bg-gray-soft aspect-square overflow-hidden">
-        {product.image ? (
-          <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        {product.image && !imgErr ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            onError={() => setImgErr(true)}
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-6xl">
             {product.emoji || '📦'}

@@ -50,12 +50,16 @@ const SLIDES = [
 
 export default function HeroBanner() {
   const [current, setCurrent] = useState(0);
+  const [imgError, setImgError] = useState(false);
   const { products } = useLiveProducts();
 
   useEffect(() => {
     const t = setInterval(() => setCurrent(c => (c + 1) % SLIDES.length), 5000);
     return () => clearInterval(t);
   }, []);
+
+  // Reset image error on slide change
+  useEffect(() => { setImgError(false); }, [current]);
 
   const slide = SLIDES[current];
   const heroImage = products.find(p => p.category === slide.category && p.image)?.image;
@@ -102,8 +106,13 @@ export default function HeroBanner() {
               transition={{ duration: 0.4, delay: 0.15 }}
               className="hidden sm:flex items-center justify-center flex-shrink-0 w-40 h-40 md:w-64 md:h-64 lg:w-72 lg:h-72 bg-white/10 rounded-2xl overflow-hidden"
             >
-              {heroImage ? (
-                <img src={heroImage} alt={slide.title} className="w-full h-full object-contain p-4" />
+              {heroImage && !imgError ? (
+                <img
+                  src={heroImage}
+                  alt={slide.title}
+                  className="w-full h-full object-contain p-4"
+                  onError={() => setImgError(true)}
+                />
               ) : (
                 <span className="text-7xl md:text-9xl select-none">{slide.emoji}</span>
               )}

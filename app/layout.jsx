@@ -12,6 +12,11 @@ export const metadata = {
   keywords: 'AYFA, home needs, toys, foods, appliances, supermarket, online shopping',
   manifest: '/manifest.webmanifest',
   themeColor: '#F7D000',
+  icons: {
+    icon: '/fac.png',
+    shortcut: '/fac.png',
+    apple: '/fac.png',
+  },
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'ÁFYA' },
   openGraph: {
     title: 'AYFA Home Needs',
